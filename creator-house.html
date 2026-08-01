@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Creator House</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#15130f;
+    --panel:#1f1b15;
+    --panel-2:#2a2419;
+    --brass:#c9a227;
+    --brass-dim:#8a712a;
+    --cream:#f2ead9;
+    --cream-dim:#b5ab97;
+    --rust:#a8532f;
+    --line:#3a3226;
+  }
+  *{box-sizing:border-box;}
+  html{background:var(--ink);}
+  body{
+    margin:0;
+    background:var(--ink);
+    color:var(--cream);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  .display{font-family:'Fraunces',serif;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+
+  /* ---------- SPLASH ---------- */
+  #splash{
+    position:fixed;inset:0;z-index:100;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:var(--ink);
+    transition:opacity .45s ease, transform .45s ease;
+  }
+  #splash.fade-out{
+    opacity:0;
+    transform:scale(1.02);
+    pointer-events:none;
+  }
+  .splash-mark{
+    width:74px;height:74px;border:2px solid var(--brass);
+    border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-family:'Fraunces',serif;font-size:30px;color:var(--brass);
+    transform:rotate(-6deg) scale(0.85);
+    opacity:0;
+    animation:markIn .55s cubic-bezier(.2,.8,.2,1) .05s forwards;
+  }
+  @keyframes markIn{
+    to{opacity:1;transform:rotate(-6deg) scale(1);}
+  }
+  .splash-title{
+    font-size:26px;margin-top:16px;letter-spacing:0.5px;
+    opacity:0;transform:translateY(6px);
+    animation:titleIn .5s ease .22s forwards;
+  }
+  @keyframes titleIn{
+    to{opacity:1;transform:translateY(0);}
+  }
+  .splash-sub{
+    font-size:11px;color:var(--brass-dim);letter-spacing:2px;text-transform:uppercase;
+    margin-top:4px;opacity:0;
+    animation:titleIn .5s ease .3s forwards;
+  }
+  .splash-bar-track{
+    width:150px;height:3px;border-radius:999px;background:var(--panel-2);
+    margin-top:26px;overflow:hidden;opacity:0;
+    animation:titleIn .4s ease .38s forwards;
+  }
+  .splash-bar-fill{
+    height:100%;width:0%;border-radius:999px;
+    background:linear-gradient(90deg, var(--brass-dim), var(--brass));
+    transition:width .25s cubic-bezier(.4,0,.2,1);
+  }
+
+  /* ---------- LOGIN ---------- */
+  #lockScreen{
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:32px 20px;
+    text-align:center;
+    opacity:0;
+    animation:screenIn .4s ease forwards;
+  }
+  @keyframes screenIn{
+    from{opacity:0;transform:translateY(8px);}
+    to{opacity:1;transform:translateY(0);}
+  }
+  .stamp{
+    width:64px;height:64px;border:2px solid var(--brass);
+    border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-family:'Fraunces',serif;font-size:26px;color:var(--brass);
+    margin-bottom:18px;transform:rotate(-6deg);
+  }
+  #lockScreen h1{font-size:32px;margin:0 0 6px;letter-spacing:0.5px;}
+  #lockScreen p{color:var(--cream-dim);font-size:14px;margin:0 0 28px;}
+  .pin-input{
+    width:100%;max-width:260px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--cream);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:20px;letter-spacing:6px;
+    text-align:center;
+    padding:14px;border-radius:10px;
+    margin-bottom:14px;
+    transition:border-color .2s ease;
+  }
+  .pin-input:focus{outline:none;border-color:var(--brass);}
+  .btn{
+    background:var(--brass);
+    color:var(--ink);
+    border:none;
+    padding:13px 28px;
+    border-radius:10px;
+    font-family:'Inter',sans-serif;
+    font-weight:600;
+    font-size:15px;
+    cursor:pointer;
+    width:100%;max-width:260px;
+    transition:transform .12s ease, opacity .12s ease;
+  }
+  .btn:active{transform:scale(0.98);}
+  .btn-ghost{
+    background:transparent;border:1px solid var(--line);color:var(--cream-dim);
+  }
+  .err{color:var(--rust);font-size:13px;margin-top:10px;min-height:16px;}
+
+  /* ---------- APP SHELL ---------- */
+  #app{display:none;min-height:100vh;flex-direction:column;opacity:0;}
+  #app.in{opacity:1;animation:screenIn .4s ease forwards;}
+  header{
+    padding:20px 18px 14px;
+    border-bottom:1px solid var(--line);
+    position:sticky;top:0;background:var(--ink);z-index:5;
+  }
+  header .top-row{display:flex;justify-content:space-between;align-items:flex-start;}
+  header h1{font-size:24px;margin:0;letter-spacing:0.3px;}
+  header .sub{color:var(--brass-dim);font-size:11px;letter-spacing:1.5px;text-transform:uppercase;margin-top:2px;}
+  .icon-btn{
+    background:none;border:1px solid var(--line);color:var(--cream-dim);
+    width:36px;height:36px;border-radius:8px;font-size:16px;cursor:pointer;
+  }
+  .search-bar{
+    margin-top:14px;display:flex;gap:8px;align-items:center;
+    background:var(--panel);border:1px solid var(--line);border-radius:10px;
+    padding:10px 12px;
+  }
+  .search-bar input{
+    flex:1;background:none;border:none;color:var(--cream);font-size:14px;
+  }
+  .search-bar input:focus{outline:none;}
+  .search-bar span{color:var(--cream-dim);}
+
+  .tabs{
+    display:flex;gap:8px;overflow-x:auto;padding:14px 18px 4px;
+    -webkit-overflow-scrolling:touch;
+  }
+  .tab{
+    flex:none;
+    font-family:'IBM Plex Mono',monospace;font-size:12px;
+    padding:8px 14px;border-radius:999px;border:1px solid var(--line);
+    color:var(--cream-dim);background:var(--panel);cursor:pointer;
+    white-space:nowrap;
+    transition:background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .tab.active{background:var(--brass);color:var(--ink);border-color:var(--brass);font-weight:600;}
+
+  main{flex:1;padding:14px 18px 100px;}
+  .empty{
+    text-align:center;color:var(--cream-dim);padding:60px 20px;font-size:14px;
+  }
+  .empty .display{font-size:20px;color:var(--cream);margin-bottom:6px;}
+
+  .grid{display:flex;flex-direction:column;gap:12px;}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:14px;position:relative;overflow:hidden;
+    opacity:0;transform:translateY(6px);
+    animation:cardIn .28s ease forwards;
+  }
+  @keyframes cardIn{
+    to{opacity:1;transform:translateY(0);}
+  }
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+  .card-type{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:1px;
+    color:var(--brass);text-transform:uppercase;
+  }
+  .card h3{margin:4px 0 6px;font-size:17px;font-family:'Fraunces',serif;font-weight:600;}
+  .card .body-text{color:var(--cream-dim);font-size:13px;line-height:1.5;white-space:pre-wrap;}
+  .card .thumb{width:100%;border-radius:10px;margin:8px 0;display:block;max-height:220px;object-fit:cover;}
+  .card a.link-ref{color:var(--brass);font-size:13px;word-break:break-all;}
+  .tags-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+  .tag{
+    font-family:'IBM Plex Mono',monospace;font-size:10px;
+    background:var(--panel-2);color:var(--cream-dim);
+    padding:4px 9px;border-radius:6px;
+  }
+  .card-footer{
+    display:flex;justify-content:space-between;align-items:center;
+    margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);
+  }
+  .card-footer .date{font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--cream-dim);}
+  .del{background:none;border:none;color:var(--rust);font-size:12px;cursor:pointer;font-family:'IBM Plex Mono',monospace;}
+
+  .fab{
+    position:fixed;bottom:22px;right:18px;
+    width:58px;height:58px;border-radius:50%;
+    background:var(--brass);color:var(--ink);border:none;
+    font-size:28px;box-shadow:0 6px 20px rgba(0,0,0,0.4);
+    cursor:pointer;z-index:10;
+    transition:transform .12s ease;
+  }
+  .fab:active{transform:scale(0.94);}
+
+  /* ---------- MODAL ---------- */
+  .overlay{
+    display:none;position:fixed;inset:0;background:rgba(10,9,7,0.72);
+    z-index:20;align-items:flex-end;justify-content:center;
+    opacity:0;transition:opacity .2s ease;
+  }
+  .overlay.open{display:flex;}
+  .overlay.open.show{opacity:1;}
+  .sheet{
+    background:var(--ink);border-top:1px solid var(--line);
+    width:100%;max-width:520px;max-height:88vh;overflow-y:auto;
+    border-radius:20px 20px 0 0;padding:20px 18px 30px;
+    transform:translateY(24px);transition:transform .25s cubic-bezier(.2,.8,.2,1);
+  }
+  .overlay.open.show .sheet{transform:translateY(0);}
+  .sheet h2{font-family:'Fraunces',serif;font-size:20px;margin:0 0 16px;}
+  .field{margin-bottom:14px;}
+  .field label{display:block;font-size:11px;color:var(--brass-dim);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;font-family:'IBM Plex Mono',monospace;}
+  .field input[type=text], .field textarea, .field select{
+    width:100%;background:var(--panel);border:1px solid var(--line);color:var(--cream);
+    padding:11px 12px;border-radius:9px;font-size:14px;font-family:'Inter',sans-serif;
+  }
+  .field textarea{min-height:90px;resize:vertical;}
+  .type-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .type-opt{
+    border:1px solid var(--line);background:var(--panel);color:var(--cream-dim);
+    border-radius:9px;padding:10px 4px;text-align:center;font-size:11px;cursor:pointer;
+    transition:border-color .15s ease, color .15s ease;
+  }
+  .type-opt.active{border-color:var(--brass);color:var(--brass);background:var(--panel-2);}
+  .file-hint{font-size:11px;color:var(--cream-dim);margin-top:6px;}
+  .sheet-actions{display:flex;gap:10px;margin-top:6px;}
+  .sheet-actions .btn-ghost{flex:1;max-width:none;}
+  .sheet-actions .btn{flex:2;max-width:none;}
+  .cat-manage{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px;}
+  .cat-chip{
+    display:flex;align-items:center;gap:6px;
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:6px 6px 6px 12px;font-size:12px;font-family:'IBM Plex Mono',monospace;
+  }
+  .cat-chip button{background:none;border:none;color:var(--rust);cursor:pointer;font-size:13px;}
+  .add-cat-row{display:flex;gap:8px;margin-top:10px;}
+  .add-cat-row input{flex:1;}
+  .toast{
+    position:fixed;bottom:90px;left:50%;transform:translateX(-50%) translateY(10px);
+    background:var(--brass);color:var(--ink);padding:10px 18px;border-radius:999px;
+    font-size:13px;font-weight:600;z-index:30;display:none;opacity:0;
+    transition:opacity .2s ease, transform .2s ease;
+  }
+  .toast.show{display:block;opacity:1;transform:translateX(-50%) translateY(0);}
+</style>
+</head>
+<body>
+
+<!-- SPLASH SCREEN -->
+<div id="splash">
+  <div class="splash-mark">CH</div>
+  <div class="splash-title display">Creator House</div>
+  <div class="splash-sub mono">Loading your vault</div>
+  <div class="splash-bar-track"><div class="splash-bar-fill" id="splashBarFill"></div></div>
+</div>
+
+<!-- LOCK SCREEN -->
+<div id="lockScreen" style="display:none;">
+  <div class="stamp">CH</div>
+  <h1 class="display">Creator House</h1>
+  <p id="lockSub">अपना 4-अंकों का PIN बनाएं ताकि आपका content सुरक्षित रहे</p>
+  <input type="password" id="pinInput" class="pin-input" maxlength="4" inputmode="numeric" placeholder="••••">
+  <button class="btn" id="pinBtn" style="margin-bottom:10px;">PIN सेट करें</button>
+  <div class="err" id="pinErr"></div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app">
+  <header>
+    <div class="top-row">
+      <div>
+        <h1 class="display">Creator House</h1>
+        <div class="sub" id="itemCount">0 items</div>
+      </div>
+      <button class="icon-btn" id="lockBtn" title="Lock">🔒</button>
+    </div>
+    <div class="search-bar">
+      <span>⌕</span>
+      <input type="text" id="searchInput" placeholder="Title, tag या category search करें...">
+    </div>
+  </header>
+
+  <div class="tabs" id="tabs"></div>
+
+  <main>
+    <div id="grid" class="grid"></div>
+    <div id="emptyState" class="empty" style="display:none;">
+      <div class="display">अभी कुछ save नहीं है</div>
+      <div>नीचे + दबाकर अपना पहला item जोड़ें</div>
+    </div>
+  </main>
+
+  <button class="fab" id="addFab">+</button>
+</div>
+
+<!-- ADD ITEM SHEET -->
+<div class="overlay" id="addOverlay">
+  <div class="sheet">
+    <h2>नया Item जोड़ें</h2>
+
+    <div class="field">
+      <label>Type</label>
+      <div class="type-grid" id="typeGrid">
+        <div class="type-opt active" data-type="image">🖼️ Image</div>
+        <div class="type-opt" data-type="video">🎬 Video</div>
+        <div class="type-opt" data-type="pdf">📄 PDF/DOCX</div>
+        <div class="type-opt" data-type="note">📝 Note/Script</div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Title</label>
+      <input type="text" id="itemTitle" placeholder="जैसे: Reel thumbnail idea">
+    </div>
+
+    <div class="field">
+      <label>Category</label>
+      <select id="itemCategory"></select>
+    </div>
+
+    <div class="field" id="imageUploadField">
+      <label>Image चुनें</label>
+      <input type="file" id="imageFile" accept="image/*">
+      <div class="file-hint">छोटी size की image best रहेगी (2MB तक)</div>
+    </div>
+
+    <div class="field" id="linkField" style="display:none;">
+      <label id="linkLabel">Link (Google Drive / YouTube आदि)</label>
+      <input type="text" id="itemLink" placeholder="https://...">
+      <div class="file-hint">बड़ी video/PDF files सीधे app में save नहीं होतीं — यहाँ उसका link डालें</div>
+    </div>
+
+    <div class="field" id="noteField" style="display:none;">
+      <label>Script / Notes / Caption</label>
+      <textarea id="itemNote" placeholder="अपना script, caption या notes यहाँ लिखें..."></textarea>
+    </div>
+
+    <div class="field">
+      <label>Tags (comma से अलग करें)</label>
+      <input type="text" id="itemTags" placeholder="jaise: reels, festival, hindi">
+    </div>
+
+    <div class="sheet-actions">
+      <button class="btn btn-ghost" id="cancelAdd">Cancel</button>
+      <button class="btn" id="saveItem">Save करें</button>
+    </div>
+  </div>
+</div>
+
+<!-- MANAGE CATEGORIES SHEET -->
+<div class="overlay" id="catOverlay">
+  <div class="sheet">
+    <h2>Categories Manage करें</h2>
+    <div class="cat-manage" id="catManageList"></div>
+    <div class="add-cat-row">
+      <input type="text" id="newCatInput" placeholder="नई category का नाम">
+      <button class="btn" style="width:auto;padding:11px 16px;" id="addCatBtn">Add</button>
+    </div>
+    <div class="sheet-actions" style="margin-top:20px;">
+      <button class="btn" id="closeCat" style="max-width:none;">बंद करें</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'creator-house-data';
+let state = { pin:null, categories:['Reels','Thumbnails','Scripts','Captions'], items:[] };
+let activeTab = 'All';
+let selectedType = 'image';
+let stateLoaded = false;
+
+// ---------- TOAST ----------
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 1800);
+}
+
+// ---------- PERSISTENCE ----------
+async function loadState(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY);
+    if(res && res.value){ state = JSON.parse(res.value); }
+  }catch(e){ /* no data yet, use defaults */ }
+  stateLoaded = true;
+}
+async function saveState(){
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(state));
+  }catch(e){ toast('Save नहीं हो पाया, दोबारा try करें'); }
+}
+
+// ---------- SPLASH (loads data in parallel so opening feels instant) ----------
+function animateSplashBar(){
+  const fill = document.getElementById('splashBarFill');
+  let pct = 0;
+  return new Promise(resolve=>{
+    const tick = ()=>{
+      pct += (100 - pct) * 0.22 + 2;
+      if(pct > 96) pct = 96;
+      fill.style.width = pct + '%';
+      if(stateLoaded && pct >= 90){
+        fill.style.width = '100%';
+        setTimeout(resolve, 180);
+        return;
+      }
+      requestAnimationFrame(()=>setTimeout(tick, 40));
+    };
+    tick();
+  });
+}
+
+async function boot(){
+  const splash = document.getElementById('splash');
+  const [barDone] = await Promise.all([ animateSplashBar(), loadState() ]);
+  splash.classList.add('fade-out');
+  setTimeout(()=>{
+    splash.style.display='none';
+    if(state.pin){
+      showLock();
+    } else {
+      document.getElementById('lockScreen').style.display='flex';
+      renderLockMode();
+    }
+  }, 380);
+}
+
+// ---------- LOCK SCREEN ----------
+const lockScreen = document.getElementById('lockScreen');
+const app = document.getElementById('app');
+const pinInput = document.getElementById('pinInput');
+const pinBtn = document.getElementById('pinBtn');
+const pinErr = document.getElementById('pinErr');
+const lockSub = document.getElementById('lockSub');
+
+function showLock(){
+  lockScreen.style.display='flex';
+  renderLockMode();
+}
+
+function renderLockMode(){
+  if(state.pin){
+    lockSub.textContent = 'अपना PIN डालकर आगे बढ़ें';
+    pinBtn.textContent = 'Unlock करें';
+  } else {
+    lockSub.textContent = 'अपना 4-अंकों का PIN बनाएं ताकि आपका content सुरक्षित रहे';
+    pinBtn.textContent = 'PIN सेट करें';
+  }
+}
+
+pinBtn.addEventListener('click', async ()=>{
+  const val = pinInput.value.trim();
+  if(val.length !== 4){ pinErr.textContent = 'कृपया 4 अंकों का PIN डालें'; return; }
+  if(!state.pin){
+    state.pin = val;
+    await saveState();
+    enterApp();
+  } else {
+    if(val === state.pin){ enterApp(); }
+    else { pinErr.textContent = 'गलत PIN, दोबारा कोशिश करें'; pinInput.value=''; }
+  }
+});
+pinInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter') pinBtn.click(); });
+
+function enterApp(){
+  lockScreen.style.display='none';
+  app.style.display='flex';
+  app.classList.add('in');
+  pinInput.value=''; pinErr.textContent='';
+  renderCategoryTabs();
+  renderCategorySelect();
+  renderGrid();
+}
+
+document.getElementById('lockBtn').addEventListener('click', ()=>{
+  app.style.display='none';
+  app.classList.remove('in');
+  lockScreen.style.display='flex';
+  renderLockMode();
+});
+
+// ---------- CATEGORY TABS ----------
+function renderCategoryTabs(){
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML='';
+  const allTab = document.createElement('div');
+  allTab.className='tab'+(activeTab==='All'?' active':'');
+  allTab.textContent='All';
+  allTab.onclick=()=>{activeTab='All';renderCategoryTabs();renderGrid();};
+  tabs.appendChild(allTab);
+
+  state.categories.forEach(cat=>{
+    const t = document.createElement('div');
+    t.className='tab'+(activeTab===cat?' active':'');
+    t.textContent=cat;
+    t.onclick=()=>{activeTab=cat;renderCategoryTabs();renderGrid();};
+    tabs.appendChild(t);
+  });
+
+  const manageTab = document.createElement('div');
+  manageTab.className='tab';
+  manageTab.textContent='⚙ Manage';
+  manageTab.onclick=openCatManage;
+  tabs.appendChild(manageTab);
+}
+
+function renderCategorySelect(){
+  const sel = document.getElementById('itemCategory');
+  sel.innerHTML='';
+  state.categories.forEach(cat=>{
+    const o = document.createElement('option');
+    o.value=cat; o.textContent=cat;
+    sel.appendChild(o);
+  });
+}
+
+// ---------- GRID ----------
+function renderGrid(){
+  const grid = document.getElementById('grid');
+  const empty = document.getElementById('emptyState');
+  const query = document.getElementById('searchInput').value.trim().toLowerCase();
+
+  let list = state.items.filter(it=>{
+    const matchTab = activeTab==='All' || it.category===activeTab;
+    const hay = (it.title+' '+it.tags.join(' ')+' '+it.category+' '+(it.note||'')).toLowerCase();
+    const matchSearch = !query || hay.includes(query);
+    return matchTab && matchSearch;
+  }).sort((a,b)=>b.createdAt-a.createdAt);
+
+  document.getElementById('itemCount').textContent = state.items.length + ' items';
+
+  const frag = document.createDocumentFragment();
+  grid.innerHTML='';
+  if(list.length===0){ empty.style.display='block'; return; }
+  empty.style.display='none';
+
+  const typeLabel = {image:'🖼️ Image', video:'🎬 Video', pdf:'📄 PDF/Doc', note:'📝 Note'};
+
+  list.forEach((it, idx)=>{
+    const card = document.createElement('div');
+    card.className='card';
+    card.style.animationDelay = Math.min(idx*30, 240) + 'ms';
+    let inner = `<div class="card-top">
+        <span class="card-type">${typeLabel[it.type]} · ${escapeHtml(it.category)}</span>
+      </div>
+      <h3>${escapeHtml(it.title)}</h3>`;
+
+    if(it.type==='image' && it.data){
+      inner += `<img class="thumb" src="${it.data}" loading="lazy">`;
+    }
+    if((it.type==='video' || it.type==='pdf') && it.link){
+      inner += `<a class="link-ref" href="${escapeAttr(it.link)}" target="_blank" rel="noopener">${escapeHtml(it.link)}</a>`;
+    }
+    if(it.type==='note' && it.note){
+      inner += `<div class="body-text">${escapeHtml(it.note)}</div>`;
+    }
+    if(it.tags && it.tags.length){
+      inner += `<div class="tags-row">` + it.tags.map(t=>`<span class="tag">#${escapeHtml(t)}</span>`).join('') + `</div>`;
+    }
+    const d = new Date(it.createdAt);
+    inner += `<div class="card-footer">
+        <span class="date">${d.toLocaleDateString('hi-IN')}</span>
+        <button class="del" data-id="${it.id}">Delete</button>
+      </div>`;
+    card.innerHTML = inner;
+    frag.appendChild(card);
+  });
+  grid.appendChild(frag);
+
+  grid.querySelectorAll('.del').forEach(btn=>{
+    btn.addEventListener('click', async (e)=>{
+      const id = e.target.getAttribute('data-id');
+      state.items = state.items.filter(i=>i.id!==id);
+      await saveState();
+      renderGrid();
+      toast('Delete हो गया');
+    });
+  });
+}
+
+function escapeHtml(str){
+  const d = document.createElement('div');
+  d.textContent = str||'';
+  return d.innerHTML;
+}
+function escapeAttr(str){ return (str||'').replace(/"/g,'&quot;'); }
+
+let searchDebounce;
+document.getElementById('searchInput').addEventListener('input', ()=>{
+  clearTimeout(searchDebounce);
+  searchDebounce = setTimeout(renderGrid, 120);
+});
+
+// ---------- ADD ITEM ----------
+const addOverlay = document.getElementById('addOverlay');
+document.getElementById('addFab').addEventListener('click', ()=>{
+  renderCategorySelect();
+  addOverlay.classList.add('open');
+  requestAnimationFrame(()=>addOverlay.classList.add('show'));
+});
+document.getElementById('cancelAdd').addEventListener('click', ()=>closeAdd());
+function closeAdd(){
+  addOverlay.classList.remove('show');
+  setTimeout(()=>addOverlay.classList.remove('open'), 200);
+  document.getElementById('itemTitle').value='';
+  document.getElementById('itemTags').value='';
+  document.getElementById('itemLink').value='';
+  document.getElementById('itemNote').value='';
+  document.getElementById('imageFile').value='';
+}
+
+document.querySelectorAll('.type-opt').forEach(opt=>{
+  opt.addEventListener('click', ()=>{
+    document.querySelectorAll('.type-opt').forEach(o=>o.classList.remove('active'));
+    opt.classList.add('active');
+    selectedType = opt.getAttribute('data-type');
+    updateTypeFields();
+  });
+});
+
+function updateTypeFields(){
+  document.getElementById('imageUploadField').style.display = selectedType==='image' ? 'block':'none';
+  document.getElementById('linkField').style.display = (selectedType==='video'||selectedType==='pdf') ? 'block':'none';
+  document.getElementById('noteField').style.display = selectedType==='note' ? 'block':'none';
+  document.getElementById('linkLabel').textContent = selectedType==='video' ? 'Video Link (YouTube/Drive)' : 'PDF/DOCX Link (Drive)';
+}
+updateTypeFields();
+
+document.getElementById('saveItem').addEventListener('click', async ()=>{
+  const title = document.getElementById('itemTitle').value.trim();
+  if(!title){ toast('Title डालना ज़रूरी है'); return; }
+  const category = document.getElementById('itemCategory').value;
+  const tags = document.getElementById('itemTags').value.split(',').map(t=>t.trim()).filter(Boolean);
+
+  const newItem = {
+    id: 'it_'+Date.now(),
+    type: selectedType,
+    title, category, tags,
+    createdAt: Date.now()
+  };
+
+  if(selectedType==='image'){
+    const file = document.getElementById('imageFile').files[0];
+    if(file){
+      if(file.size > 3*1024*1024){ toast('Image थोड़ी बड़ी है, छोटी image चुनें'); return; }
+      newItem.data = await fileToBase64(file);
+    }
+  } else if(selectedType==='video' || selectedType==='pdf'){
+    newItem.link = document.getElementById('itemLink').value.trim();
+    if(!newItem.link){ toast('Link डालना ज़रूरी है'); return; }
+  } else if(selectedType==='note'){
+    newItem.note = document.getElementById('itemNote').value.trim();
+    if(!newItem.note){ toast('Note खाली नहीं हो सकता'); return; }
+  }
+
+  state.items.push(newItem);
+  await saveState();
+  closeAdd();
+  renderGrid();
+  toast('Saved हो गया ✓');
+});
+
+function fileToBase64(file){
+  return new Promise((resolve, reject)=>{
+    const reader = new FileReader();
+    reader.onload = ()=>resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+// ---------- CATEGORY MANAGEMENT ----------
+const catOverlay = document.getElementById('catOverlay');
+function openCatManage(){
+  renderCatManageList();
+  catOverlay.classList.add('open');
+  requestAnimationFrame(()=>catOverlay.classList.add('show'));
+}
+document.getElementById('closeCat').addEventListener('click', ()=>{
+  catOverlay.classList.remove('show');
+  setTimeout(()=>catOverlay.classList.remove('open'), 200);
+});
+
+function renderCatManageList(){
+  const list = document.getElementById('catManageList');
+  list.innerHTML='';
+  state.categories.forEach(cat=>{
+    const chip = document.createElement('div');
+    chip.className='cat-chip';
+    chip.innerHTML = `<span>${escapeHtml(cat)}</span>`;
+    const delBtn = document.createElement('button');
+    delBtn.textContent='✕';
+    delBtn.addEventListener('click', async ()=>{
+      state.categories = state.categories.filter(c=>c!==cat);
+      if(activeTab===cat) activeTab='All';
+      await saveState();
+      renderCatManageList();
+      renderCategoryTabs();
+      renderCategorySelect();
+      renderGrid();
+    });
+    chip.appendChild(delBtn);
+    list.appendChild(chip);
+  });
+}
+
+document.getElementById('addCatBtn').addEventListener('click', async ()=>{
+  const input = document.getElementById('newCatInput');
+  const val = input.value.trim();
+  if(!val){ return; }
+  if(state.categories.includes(val)){ toast('यह category पहले से है'); return; }
+  state.categories.push(val);
+  await saveState();
+  input.value='';
+  renderCatManageList();
+  renderCategoryTabs();
+  renderCategorySelect();
+  toast('Category जुड़ गई ✓');
+});
+
+// ---------- PWA (fast repeat opens) ----------
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('service-worker.js').catch(()=>{});
+  });
+}
+
+// ---------- START ----------
+boot();
+</script>
+</body>
+</html>
